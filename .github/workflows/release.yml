@@ -2,9 +2,15 @@ name: release
 
 # Pushing a tag like v0.1.0 publishes a GitHub release with the deployed
 # binary and its sha256 (the same bytes as the devnet program).
+# Or run it by hand: Actions → release → Run workflow (creates the tag too).
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag"
+        default: "v0.1.0"
 
 permissions:
   contents: write
@@ -17,6 +23,7 @@ jobs:
       - name: Publish release with the certified binary
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           sha=$(sha256sum build/perps_kernel.cert.so | cut -d' ' -f1)
           want=$(python3 -c "import json;print(json.load(open('client/deployed.json'))['binarySha256'])")
@@ -35,5 +42,5 @@ jobs:
 
           Unaudited, devnet only.
           NOTES
-          gh release create "$GITHUB_REF_NAME" build/perps_kernel.cert.so perps_kernel.cert.so.sha256 \
-            --title "$GITHUB_REF_NAME — devnet deployment" --notes-file notes.md
+          gh release create "$TAG" build/perps_kernel.cert.so perps_kernel.cert.so.sha256 \
+            --target "$GITHUB_SHA" --title "$TAG — devnet deployment" --notes-file notes.md
