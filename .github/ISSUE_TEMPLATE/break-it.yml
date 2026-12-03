@@ -1,0 +1,39 @@
+name: Break-It report
+description: You made an invariant false, or the program accepted something it should not.
+title: "[break-it] "
+labels: ["break-it"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Devnet only. Thank you for attacking this. Please include enough to reproduce.
+  - type: dropdown
+    id: invariant
+    attributes:
+      label: Which claim broke?
+      options:
+        - lamports = base + V
+        - V = Csum + H + F
+        - Csum = sum of position collateral
+        - oiL / oiS = sum of long / short notional
+        - withdrew more than a position's claim
+        - liquidated a healthy position
+        - other
+    validations: { required: true }
+  - type: textarea
+    id: txs
+    attributes:
+      label: Transaction signature(s) on devnet
+      placeholder: one per line
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Steps, a script, or a LiteSVM test that shows it.
+    validations: { required: true }
+  - type: textarea
+    id: where
+    attributes:
+      label: Where do you think the gap is?
+      description: Glue code, oracle handling, compiler, or a proof that states less than it seems to.

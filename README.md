@@ -1,6 +1,26 @@
-# Turnstile ⊢ solvent — perps whose bytecode comes from a proof
+# Turnstile ⊢ solvent
 
-Live app (devnet): https://synxneuos.github.io/turnstile-perps/
+**A Solana perps program written in Lean 4, compiled by [lean-svm](https://github.com/aeyakovenko/lean-svm). The bytes on devnet are this repo's certified build.**
+
+[![verify](https://github.com/Synxneuos/turnstile-perps/actions/workflows/verify.yml/badge.svg)](https://github.com/Synxneuos/turnstile-perps/actions/workflows/verify.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![devnet](https://img.shields.io/badge/devnet-live-14F195)](https://explorer.solana.com/address/9DqvNmvP2wTqmagrk9ZmY83HX9QsLqQuXjejo6WcMDGz?cluster=devnet)
+![theorems](https://img.shields.io/badge/theorems-26-9945FF) ![sorry](https://img.shields.io/badge/sorry-0-0F7B5F)
+
+**Live app:** https://synxneuos.github.io/turnstile-perps/ · **Break it:** [open a Break-It report](https://github.com/Synxneuos/turnstile-perps/issues/new?template=break-it.yml)
+
+![proof card](proof/proof-card.png)
+
+## Check it yourself (3 commands)
+
+```bash
+lake build && lake env lean Check.lean          # checks all 26 theorems; prints the axioms of the main ones
+(cd .lake/packages/lean-svm && lake build lean-svm) && \
+  lake env .lake/packages/lean-svm/.lake/build/bin/lean-svm build Kernel.Program Kernel.Program.entrypoint -o me.so --certify
+sha256sum me.so && solana -u devnet program dump 9DqvNmvP2wTqmagrk9ZmY83HX9QsLqQuXjejo6WcMDGz chain.so && sha256sum chain.so
+```
+
+Needs elan and the Solana CLI (with any keypair configured). Both hashes print `de3f34da6aea023d56383867a3f33a12239f9d380d9c30802646cc10ffa091cc`. CI re-checks all of this on every push.
 
 **Status: experimental, unaudited, Solana devnet only. Do not use with real funds.**
 
@@ -114,6 +134,10 @@ node web/build.mjs client/deployed.json        # → web/dist/index.html (static
 
 Position accounts are created with `createAccountWithSeed(owner, "p" + market[0..30])`, so each
 wallet has one deterministic position per market.
+
+## Contributing
+
+Issues labelled **good first issue** are a good start; see [CONTRIBUTING.md](CONTRIBUTING.md). Found a way to break an invariant? Use the [Break-It template](https://github.com/Synxneuos/turnstile-perps/issues/new?template=break-it.yml).
 
 ## Relation to other work
 

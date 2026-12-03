@@ -1,0 +1,67 @@
+name: verify
+
+# Every push re-checks the three claims in the README:
+#   1. the Lean proofs build, with no sorry and only Lean's standard axioms
+#   2. lean-svm --certify rebuilds the exact bytes deployed on devnet
+#   3. the compiled program passes the LiteSVM scenarios + random fuzz
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  proofs-and-binary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan (Lean toolchain from lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-${{ hashFiles('Kernel/**/*.lean', 'Kernel.lean') }}
+          restore-keys: lake-${{ hashFiles('lean-toolchain', 'lakefile.toml') }}-
+
+      - name: Build the kernel and its proofs
+        run: lake build
+
+      - name: Axiom audit (no sorry, only propext / Classical.choice / Quot.sound)
+        run: |
+          lake env lean Check.lean | tee axioms.txt
+          test "$(grep -c 'depends on axioms' axioms.txt)" -ge 16
+          if grep -q sorryAx axioms.txt; then echo "found sorry"; exit 1; fi
+          extra=$(grep -o '\[.*\]' axioms.txt | tr -d '[] ' | tr ',' '\n' | sort -u | grep -vxE 'propext|Classical.choice|Quot.sound' || true)
+          if [ -n "$extra" ]; then echo "unexpected axioms: $extra"; exit 1; fi
+
+      - name: Build the lean-svm compiler
+        run: cd .lake/packages/lean-svm && lake build lean-svm
+
+      - name: Certified build reproduces the devnet binary
+        run: |
+          lake env .lake/packages/lean-svm/.lake/build/bin/lean-svm build Kernel.Program Kernel.Program.entrypoint -o ci.so --certify | tee cert.txt
+          test "$(grep -c ': CERTIFIED' cert.txt)" -eq 3
+          want=$(python3 -c "import json;print(json.load(open('client/deployed.json'))['binarySha256'])")
+          echo "$want  ci.so" | sha256sum -c
+          echo "$want  build/perps_kernel.cert.so" | sha256sum -c
+
+  litesvm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            litesvm-test/target
+          key: cargo-${{ hashFiles('litesvm-test/Cargo.lock', 'litesvm-test/rust-toolchain') }}
+      - name: Scenarios + 40,000 random transactions on the compiled .so
+        working-directory: litesvm-test
+        env:
+          SEEDS: "20"
+          STEPS: "2000"
+        run: cargo run --release
