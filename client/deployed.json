@@ -1,0 +1,42 @@
+{
+  "cluster": "devnet",
+  "programId": "9DqvNmvP2wTqmagrk9ZmY83HX9QsLqQuXjejo6WcMDGz",
+  "admin": "BorJTwovyyaiUcnEuaYuHD3PoxtBPDLcuUukeC6yogZJ",
+  "markets": [
+    {
+      "name": "SOL/USD",
+      "seed": "pk-sol-usd-v2",
+      "address": "8Sh1z8jfXnukBuzsnF4om74iPWy56Qph9R83rgpXkEvq",
+      "oracle": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+      "hours": "24/7",
+      "im": 1000,
+      "mm": 500,
+      "fee": 10,
+      "liq": 200,
+      "cap": 30000,
+      "maxAge": 300
+    },
+    {
+      "name": "XAU/USD",
+      "seed": "pk-xau-usd",
+      "address": "BDY6usyanbPdEPHH2dzPU5Qm1esWFCpw7TrpJb1ycGaQ",
+      "oracle": "2uPQGpm8X4ZkxMHxrAW1QuhXcse1AHEgPih6Xp9NuEWW",
+      "hours": "metals hours, closed weekends; devnet feed updates slowly",
+      "im": 500,
+      "mm": 250,
+      "fee": 5,
+      "liq": 100,
+      "cap": 30000,
+      "maxAge": 3600
+    }
+  ],
+  "binarySha256": "de3f34da6aea023d56383867a3f33a12239f9d380d9c30802646cc10ffa091cc",
+  "numbers": [
+    "program 9DqvNmvP2wTqmagrk9ZmY83HX9QsLqQuXjejo6WcMDGz \u00b7 21,768 B \u00b7 zero heap \u00b7 sBPF v3",
+    "lean-svm --certify: lowering, optimizer (318 verified pass steps) and refinement CERTIFIED",
+    "on-chain sha256 = local certified build: de3f34da\u2026ffa091cc",
+    "compute: open 811 CU \u00b7 close 708 \u00b7 deposit 1,564 \u00b7 liquidate 1,967",
+    "26 theorems \u00b7 0 sorry \u00b7 axioms [propext, Classical.choice, Quot.sound]",
+    "200,000 random transactions in LiteSVM, invariants checked after every one"
+  ]
+}

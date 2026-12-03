@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnstile ⊢ solvent — perps compiled from Lean proofs</title>
+<meta name="description" content="A Solana perps exchange whose on-chain program is compiled from Lean 4 by lean-svm. Every state change goes through a kernel with 26 machine-checked theorems.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/cormullion/juliamono-webfonts/juliamono.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F1E8; --sheet:#FBFAF5; --ink:#1C1B19; --ink2:#3D3A34; --mute:#6E6A60; --rule:#D9D3C3; --rule2:#E8E3D6;
+  --long:#0F7B5F; --short:#B5323C; --warn:#A86A00; --sol1:#9945FF; --sol2:#14F195;
+  --mono:JuliaMono, ui-monospace, "SFMono-Regular", Menlo, monospace; --serif:"STIX Two Text", "Times New Roman", serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.45}
+a{color:inherit}
+code,.m{font-family:var(--mono);font-size:.86em}
+.grad{background:linear-gradient(90deg,var(--sol1),var(--sol2));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* header: the file's first line */
+header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--rule);background:var(--sheet);position:sticky;top:0;z-index:5}
+.brand{font-family:var(--mono);font-size:15px;white-space:nowrap}
+.brand b{font-weight:600}
+.turn{font-size:22px;font-weight:700;margin:0 4px;vertical-align:-2px}
+.status{font-family:var(--mono);font-size:13px;padding:3px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);white-space:nowrap}
+.status.ok::before{content:"● ";color:var(--long)} .status.bad::before{content:"● ";color:var(--short)} .status.wait::before{content:"○ ";color:var(--mute)}
+.grow{flex:1}
+.net{font-family:var(--mono);font-size:12px;color:var(--mute)}
+button{font-family:var(--mono);font-size:13px;cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--sheet);padding:7px 14px;border-radius:3px}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.35;cursor:not-allowed}
+
+/* tabs: Lean files */
+nav{display:flex;gap:0;padding:0 22px;border-bottom:1px solid var(--rule);background:var(--paper);overflow-x:auto}
+nav a{font-family:var(--mono);font-size:13px;padding:9px 16px 8px;text-decoration:none;color:var(--mute);border:1px solid transparent;border-bottom:none;margin-bottom:-1px;white-space:nowrap}
+nav a.on{color:var(--ink);background:var(--sheet);border-color:var(--rule)}
+nav a .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--long);margin-left:6px;vertical-align:1px}
+
+main{max-width:1320px;margin:0 auto;padding:22px}
+section{display:none} section.on{display:block}
+
+/* editor + infoview split */
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:1fr}.infoview{position:static}}
+@media (max-width:640px){header{flex-wrap:wrap;gap:8px 12px;padding:10px 14px}.net{display:none}.status{font-size:11px}main{padding:12px}.page{padding:20px 18px}nav{padding:0 10px}}
+.editor{background:var(--sheet);border:1px solid var(--rule);font-family:var(--mono);font-size:13.5px}
+.ln{display:grid;grid-template-columns:42px 1fr;min-height:27px;align-items:center}
+.ln>i{font-style:normal;color:#B3AC9B;text-align:right;padding-right:12px;user-select:none;font-size:12px;border-right:1px solid var(--rule2);height:100%;display:flex;align-items:center;justify-content:flex-end}
+.ln>span{padding:3px 12px;white-space:pre-wrap;word-break:break-word}
+.kw{color:#7B2F9E} .ty{color:#0B5D8C} .cm{color:var(--mute);font-style:italic} .nm{color:var(--ink)}
+.ok{color:var(--long)} .no{color:var(--short)} .tbd{color:var(--mute)}
+.blk{border-top:1px solid var(--rule2)}
+.blk.dim{opacity:.55}
+input.num{font-family:var(--mono);font-size:13.5px;width:9em;border:none;border-bottom:1px dashed var(--ink2);background:transparent;color:var(--ink);padding:1px 2px;outline:none}
+input.num:focus{border-bottom:1px solid var(--sol1)}
+.chip{font-family:var(--mono);font-size:13px;border:1px solid var(--rule);background:var(--paper);color:var(--ink2);padding:2px 9px;margin-right:6px;border-radius:2px;cursor:pointer}
+.chip.on{border-color:var(--ink);color:var(--sheet);background:var(--ink)}
+.chip.long.on{background:var(--long);border-color:var(--long)} .chip.short.on{background:var(--short);border-color:var(--short)}
+.run{font-size:12.5px;padding:4px 12px;margin-left:4px}
+.txlog{font-size:12px;color:var(--mute)}
+
+.infoview{background:var(--sheet);border:1px solid var(--rule);font-family:var(--mono);font-size:13px;position:sticky;top:120px}
+.ivh{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--rule);color:var(--mute);font-size:12px}
+.ivs{padding:10px 12px 12px;border-bottom:1px solid var(--rule2)}
+.ivs:last-child{border-bottom:none}
+.ivs h4{margin:0 0 6px;font-weight:400;font-size:12px;color:var(--mute);letter-spacing:.04em}
+.hyp{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.hyp .n{color:#0B5D8C} .hyp .v{color:var(--ink)}
+.goal{display:grid;grid-template-columns:18px 1fr auto;gap:8px;padding:3px 0;align-items:baseline}
+.goal .t{font-weight:700}
+.goal small{color:var(--mute);font-size:11px}
+.qed{font-family:var(--serif);font-style:italic;font-size:15px}
+.flash{animation:fl 1.2s ease-out}
+@keyframes fl{from{background:#EDE6FF}to{background:transparent}}
+
+/* prose pages */
+.page{background:var(--sheet);border:1px solid var(--rule);padding:30px 38px;max-width:900px}
+.page h1{font-weight:600;font-size:30px;margin:0 0 6px;line-height:1.15}
+.page h2{font-weight:600;font-size:21px;margin:30px 0 8px}
+.page p{margin:10px 0}
+.lede{font-size:19px;color:var(--ink2)}
+.thm{border-left:3px solid var(--rule);padding:6px 0 6px 14px;margin:16px 0}
+.thm .nm{font-family:var(--mono);font-size:13.5px;font-weight:600}
+.thm .doc{font-style:italic;color:var(--ink2);margin:2px 0 6px}
+.thm pre{font-family:var(--mono);font-size:12.5px;background:var(--paper);border:1px solid var(--rule2);padding:9px 11px;overflow-x:auto;margin:6px 0 0;white-space:pre}
+.thm.main{border-left:3px solid var(--sol1)}
+.ax{font-family:var(--mono);font-size:12px;color:var(--mute)}
+table.pos{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;background:var(--sheet);border:1px solid var(--rule)}
+table.pos th{text-align:left;font-weight:400;color:var(--mute);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--rule)}
+table.pos td{padding:7px 10px;border-bottom:1px solid var(--rule2)}
+.bar{height:6px;background:var(--rule2);position:relative;min-width:90px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--long)}
+.bar.low i{background:var(--warn)} .bar.dead i{background:var(--short)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px} @media (max-width:800px){.two{grid-template-columns:1fr}}
+.box{border:1px solid var(--rule);padding:12px 16px;background:var(--paper)}
+.box h3{margin:0 0 6px;font-size:16px}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
+footer{max-width:1320px;margin:0 auto;padding:10px 22px 40px;font-family:var(--mono);font-size:12px;color:var(--mute)}
+.toast{position:fixed;right:18px;bottom:18px;max-width:420px;background:var(--ink);color:var(--sheet);font-family:var(--mono);font-size:12.5px;padding:10px 14px;border-radius:3px;display:none;z-index:9}
+.toast a{color:var(--sol2)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>turnstile</b> <span class="turn grad">⊢</span> solvent</div>
+  <span id="st" class="status wait">reading chain…</span>
+  <div class="grow"></div>
+  <span class="net" id="net">devnet</span>
+  <button id="wallet">connect wallet</button>
+</header>
+<nav id="tabs">
+  <a href="#trade" class="on">Trade.lean</a>
+  <a href="#positions">Positions.lean</a>
+  <a href="#theorems">Theorems.lean<span class="dot" title="0 sorry"></span></a>
+  <a href="#breakit">BreakIt.lean</a>
+  <a href="#about">README.md</a>
+</nav>
+
+<main>
+<!-- ============================== TRADE ============================== -->
+<section id="trade" class="on">
+<div class="split">
+  <div class="editor" id="ed"></div>
+  <div class="infoview">
+    <div class="ivh"><span>▾ Lean Infoview · <span id="ivm">—</span></span><span id="ivt">—</span></div>
+    <div class="ivs"><h4>CONTEXT · on-chain, this market</h4><div class="hyp" id="ctx"></div></div>
+    <div class="ivs"><h4>GOALS · checked against the chain every 4 s</h4><div id="goals"></div></div>
+    <div class="ivs"><h4>YOUR POSITION</h4><div class="hyp" id="mine"><span class="n">—</span><span class="v">connect a wallet</span></div></div>
+  </div>
+</div>
+</section>
+
+<!-- ============================== POSITIONS ============================== -->
+<section id="positions">
+<p class="lede" style="margin-top:0">Every position account of the program. Anyone may liquidate a position whose equity is below maintenance margin; the program checks the same condition (<code>liquidate_only_unhealthy</code>).</p>
+<table class="pos"><thead><tr><th>market</th><th>owner</th><th>side</th><th>notional</th><th>entry</th><th>collateral</th><th>equity / maint.</th><th></th></tr></thead><tbody id="allpos"><tr><td colspan="8">loading…</td></tr></tbody></table>
+</section>
+
+<!-- ============================== THEOREMS ============================== -->
+<section id="theorems">
+<div class="page">
+<h1>Theorems.lean</h1>
+<p class="lede">These theorems are about the <em>same Lean definitions</em> that <code>lean-svm</code> compiles into the deployed program. <span id="thmcount"></span></p>
+<p class="ax">#print axioms → [propext, Classical.choice, Quot.sound] · 0 sorry · 0 custom axioms · lean-svm --certify: lowering, optimizer and refinement CERTIFIED</p>
+<div id="thms"></div>
+</div>
+</section>
+
+<!-- ============================== BREAK IT ============================== -->
+<section id="breakit">
+<div class="page">
+<h1>BreakIt.lean</h1>
+<p class="lede">Percolator's Rust versions were drained within a day; its Lean rewrite is being attacked in public. This kernel invites the same test.</p>
+<div class="two">
+  <div class="box"><h3>Win condition</h3>
+    <p>Make any of these false on-chain, on devnet, with a transaction the program accepts:</p>
+    <ul class="tight m">
+      <li>market lamports = base + V</li>
+      <li>V = Csum + H + F</li>
+      <li>Csum = Σ position collateral</li>
+      <li>oiL / oiS = Σ long / short notional</li>
+      <li>withdraw more than your position's claim</li>
+    </ul></div>
+  <div class="box"><h3>Targets</h3><div id="targets" class="m" style="font-size:12.5px"></div>
+    <p class="m" style="font-size:12px">bounty: <span id="bounty"></span></p></div>
+</div>
+<h2>Where to look</h2>
+<p>The theorems cover the kernel. The honest attack surface is what they do <em>not</em> cover:</p>
+<ul class="tight">
+  <li><b>Glue code</b> in <code>Kernel/Program.lean</code>: account checks, field loads/stores, Pyth parsing, lamport moves. Not proven; tested (scenarios + 200,000 random transactions in LiteSVM).</li>
+  <li><b>The compiler.</b> lean-svm's own proofs and its <code>--certify</code> checks cover lowering, its optimizer and the final ELF; other parts are its trusted base.</li>
+  <li><b>Economics.</b> Prices come from Pyth. A wrong or manipulated oracle can liquidate people unfairly; it cannot make the vault insolvent (the kernel is proven for any gain/loss).</li>
+</ul>
+<h2>Rules</h2>
+<ul class="tight">
+  <li>Devnet only. Report with the transaction signature(s) and a reproduction.</li>
+  <li>Reports to <span class="m">@Synxneuos</span> on X or <span class="m">t.me/Synxneuos</span>.</li>
+</ul>
+</div>
+</section>
+
+<!-- ============================== ABOUT ============================== -->
+<section id="about">
+<div class="page">
+<h1>Turnstile: perps whose bytecode comes from a proof</h1>
+<p class="lede">The on-chain program is written in Lean 4 and compiled to Solana sBPF by Anatoly Yakovenko's <a href="https://github.com/aeyakovenko/lean-svm">lean-svm</a>. No Rust, no LLVM, zero heap. The accounting kernel it calls is proven safe for every input. <code>⊢</code>, the turnstile, is logic's sign for "this is proven". Source and proofs: <a href="https://github.com/Synxneuos/turnstile-perps">github.com/Synxneuos/turnstile-perps</a>.</p>
+<h2>How it works</h2>
+<ul class="tight">
+  <li><b>Isolated markets</b> (SOL/USD, XAU/USD), native SOL collateral, priced by Pyth on every risk-relevant transaction.</li>
+  <li><b>House pool</b> <span class="m">H</span> is the counterparty: losses go into it, gains are paid from it — never more than it holds (<code>settle_payout_le_pool</code>). Open interest per side is capped by the pool.</li>
+  <li><b>Quanto-linear contracts</b>: notional <span class="m">q</span> lamports opened at <span class="m">entry</span> moves by <span class="m">q·Δp/entry</span>. Gains round down, losses round up (<code>pnl_rounds_against_trader</code>).</li>
+  <li><b>Margin</b>: initial to open or withdraw, maintenance for liquidation; the liquidator gets half the penalty, the pool the rest.</li>
+</ul>
+<h2>What is proven, what is tested, what is trusted</h2>
+<div class="two">
+  <div class="box"><h3>Proven (Lean, 0 sorry)</h3><p>Every reachable state of a market is solvent and conserves lamports: <code>reachable_safe</code>. Plus margin, liquidation, payout and rounding properties for any argument values.</p></div>
+  <div class="box"><h3>Tested</h3><p>The compiled <code>.so</code> in LiteSVM: 18 must-reject cases plus gain, loss and liquidation flows, and 200,000 random transactions with the invariants checked on the real account bytes after every one.</p></div>
+</div>
+<div class="box" style="margin-top:18px"><h3>Trusted, not proven</h3><p>The handlers that load/store account fields and move lamports, the Pyth layout, the parts of lean-svm outside its own proofs, and the Solana runtime. Unaudited, devnet only. Do not use with real funds.</p></div>
+<h2>Numbers</h2>
+<p class="m" id="nums"></p>
+</div>
+</section>
+</main>
+<footer>Turnstile · <a href="https://github.com/Synxneuos/turnstile-perps">source</a> · built for the Solana Perps &amp; Prediction Markets hackathon · developer <a href="https://x.com/Synxneuos">@Synxneuos</a> · unaudited · devnet</footer>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
+<script type="module">
+import { Buffer } from "https://cdn.jsdelivr.net/npm/buffer@6.0.3/+esm";
+window.Buffer = window.Buffer || Buffer;
+const CONFIG = /*CONFIG*/{}/*END*/;
+const THEOREMS = /*THEOREMS*/[]/*END*/;
+/*KERNEL_JS*/
+const w3 = window.solanaWeb3;
+const qs = new URLSearchParams(location.search);
+const RPC = qs.get("rpc") || CONFIG.rpc;
+const conn = new w3.Connection(RPC, "confirmed");
+const K = makeKernel(w3, CONFIG.programId);
+const $ = (id) => document.getElementById(id);
+const L = 1_000_000_000n;
+const sol = (x, d = 4) => { x = BigInt(x); const neg = x < 0n; if (neg) x = -x; const s = (Number(x) / 1e9).toFixed(d); return (neg ? "−" : "") + s; };
+const short = (k) => k.slice(0, 4) + "…" + k.slice(-4);
+const esc = (s) => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+let state = { mi: 0, side: 1, markets: [], oracles: [], positions: [], wallet: null, provider: null, mine: null, lam: [] };
+
+/* ---------- price formatting ---------- */
+function fmtPx(p, expo) { const v = Number(p) * Math.pow(10, expo); return v >= 1000 ? v.toFixed(2) : v.toFixed(4); }
+
+/* ---------- chain reads ---------- */
+async function refresh() {
+  try {
+    const mk = CONFIG.markets.map(m => new w3.PublicKey(m.address));
+    const or = CONFIG.markets.map(m => new w3.PublicKey(m.oracle));
+    const infos = await conn.getMultipleAccountsInfo([...mk, ...or]);
+    state.markets = infos.slice(0, mk.length).map(i => i ? decodeMarket(i.data) : null);
+    state.lam = infos.slice(0, mk.length).map(i => i ? BigInt(i.lamports) : 0n);
+    state.oracles = infos.slice(mk.length).map(i => i ? decodePyth(i.data) : null);
+    const accts = await conn.getProgramAccounts(K.PID, { filters: [{ dataSize: PSIZE }] });
+    state.positions = accts.map(a => ({ key: a.pubkey.toBase58(), ...decodePos(a.account.data) }))
+      .map(p => ({ ...p, owner: new w3.PublicKey(p.ownerBytes).toBase58(), market: new w3.PublicKey(p.marketBytes).toBase58() }));
+    state.mine = null;
+    if (state.wallet) {
+      const mkey = CONFIG.markets[state.mi].address;
+      state.mine = state.positions.find(p => p.owner === state.wallet && p.market === mkey) || null;
+      state.bal = BigInt(await conn.getBalance(new w3.PublicKey(state.wallet)));
+    }
+    state.err = null;
+  } catch (e) { state.err = e.message; }
+  render();
+}
+
+/* ---------- invariants (the proven ones, re-checked live) ---------- */
+function goalsFor(i) {
+  const m = state.markets[i]; if (!m) return [];
+  const ps = state.positions.filter(p => p.market === CONFIG.markets[i].address);
+  let c = 0n, l = 0n, s = 0n; for (const p of ps) { c += p.C; if (p.side === 1n) l += p.q; else s += p.q; }
+  return [
+    ["lamports = base + V", state.lam[i] === m.base + m.V, `${sol(state.lam[i])} = ${sol(m.base)} + ${sol(m.V)}`, "step_good"],
+    ["V = Csum + H + F", m.V === m.Csum + m.H + m.F, `${sol(m.V)} = ${sol(m.Csum)} + ${sol(m.H)} + ${sol(m.F)}`, "reachable_safe"],
+    ["Csum = Σ pos.C", m.Csum === c, `${ps.length} position accounts`, "reachable_safe"],
+    ["oiL = Σ long q ∧ oiS = Σ short q", m.oiL === l && m.oiS === s, `${sol(m.oiL, 2)} / ${sol(m.oiS, 2)}`, "reachable_safe"],
+    ["∀ p, p.C ≤ V", ps.every(p => p.C <= m.V), "", "reachable_position_backed"],
+  ];
+}
+
+function allGood() { return CONFIG.markets.every((_, i) => goalsFor(i).every(g => g[1])); }
+
+/* ---------- editor (order entry as tactic script) ---------- */
+let lnN = 0;
+const line = (html, cls = "") => `<div class="ln ${cls}"><i>${++lnN}</i><span>${html}</span></div>`;
+const tick = (b, why = "") => b ? `<span class="ok">✓</span>${why ? ` <span class="cm">${why}</span>` : ""}` : `<span class="no">✗</span>${why ? ` <span class="cm">${why}</span>` : ""}`;
+const inputs = { dep: "0.05", wd: "", q: "0.20" };
+function parseSol(s) { const v = Number(s); return Number.isFinite(v) && v > 0 ? BigInt(Math.round(v * 1e9)) : 0n; }
+
+function renderEditor() {
+  lnN = 0;
+  const cm = CONFIG.markets[state.mi], m = state.markets[state.mi], o = state.oracles[state.mi];
+  const me = state.mine, px = o ? o.price : 0n, conn_ = !!state.wallet;
+  const nowS = BigInt(Math.floor(Date.now() / 1000));
+  const fresh = o && m ? o.publish + m.maxAge >= nowS : false;
+  let h = "";
+  h += line(`<span class="kw">import</span> Kernel.Program <span class="cm">-- compiled by lean-svm → ${short(CONFIG.programId)}</span>`);
+  h += line(`<span class="kw">open</span> Kernel`);
+  h += line(``);
+  h += line(`<span class="kw">variable</span> (market : Mkt) <span class="cm">-- pick one</span>`);
+  h += line(CONFIG.markets.map((x, i) => `<span class="chip ${i === state.mi ? "on" : ""}" data-mkt="${i}">${x.name}</span>`).join(""));
+  h += line(`<span class="cm">-- ${cm.hours} · im ${cm.im / 100}% · mm ${cm.mm / 100}% · fee ${cm.fee / 100}% · price ${o ? fmtPx(o.price, o.expo) : "…"} USD ${o ? (fresh ? "" : "(stale: market closed?)") : ""}</span>`);
+
+  // deposit
+  const dep = parseSol(inputs.dep);
+  h += `<div class="blk ${conn_ ? "" : "dim"}">`;
+  h += line(`<span class="kw">example</span> : deposit market pos <input class="num" id="in-dep" value="${esc(inputs.dep)}"> SOL <button class="run" id="go-dep">run ▸</button>`);
+  h += line(`  <span class="kw">have</span> h_pos : 0 &lt; amt := ${tick(dep > 0n)}`);
+  h += line(`  <span class="kw">have</span> h_bal : amt ≤ wallet := ${tick(conn_ && state.bal !== undefined && dep + 10_000_000n <= state.bal, conn_ ? `${sol(state.bal ?? 0n)} SOL in wallet` : "connect a wallet")}`);
+  h += `</div>`;
+
+  // open
+  const q = parseSol(inputs.q);
+  const prm = m ? { im: m.im, mm: m.mm, fee: m.fee, cap: m.cap } : null;
+  const fee = prm ? bpsOf(q, prm.fee) : 0n, im = prm ? bpsOf(q, prm.im) : 0n;
+  const C = me ? me.C : 0n;
+  const oi = m ? (state.side === 1 ? m.oiL : m.oiS) : 0n;
+  const flat = !me || me.side === 0n;
+  h += `<div class="blk ${conn_ ? "" : "dim"}">`;
+  h += line(`<span class="kw">example</span> : openPos market pos prm <span class="chip long ${state.side === 1 ? "on" : ""}" data-side="1">long</span><span class="chip short ${state.side === 2 ? "on" : ""}" data-side="2">short</span> <input class="num" id="in-q" value="${esc(inputs.q)}"> SOL notional <button class="run" id="go-open">run ▸</button>`);
+  h += line(`  <span class="kw">have</span> h_flat   : pos.side = 0 := ${tick(flat, flat ? "" : "close first")}`);
+  h += line(`  <span class="kw">have</span> h_margin : fee + im ≤ pos.C := ${tick(me && fee + im <= C, `${sol(fee + im)} ≤ ${sol(C)}`)}`);
+  h += line(`  <span class="kw">have</span> h_cap    : (oi + q)·10⁴ ≤ H·cap := ${tick(m && (oi + q) * 10000n <= m.H * m.cap, m ? `${sol(oi + q, 2)} ≤ ${sol(m.H * m.cap / 10000n, 2)}` : "")}`);
+  h += line(`  <span class="kw">have</span> h_oracle : publish + maxAge ≥ now := ${tick(fresh)}`);
+  h += line(`  <span class="cm">-- liq. price ≈ ${me && C > fee ? liqPrice(state.side, q, C - fee, px, m) : "deposit first"}</span>`);
+  h += `</div>`;
+
+  // close
+  let gl = { gain: 0n, loss: 0n };
+  if (me && me.side !== 0n && o) gl = pnl(me.side, me.q, me.entry, o.price);
+  const open = me && me.side !== 0n;
+  h += `<div class="blk ${open ? "" : "dim"}">`;
+  h += line(`<span class="kw">example</span> : closePos market pos gain loss <button class="run" id="go-close">run ▸</button>`);
+  h += line(`  <span class="cm">-- pnl at ${o ? fmtPx(o.price, o.expo) : "…"}: gain ${sol(gl.gain)} · loss ${sol(gl.loss)} SOL</span>`);
+  h += line(`  <span class="kw">have</span> h_open : pos.side ≠ 0 := ${tick(open)}`);
+  h += line(`  <span class="kw">have</span> h_pool : payout ≤ H := ${tick(!m || gl.gain <= m.H, m && gl.gain > m.H ? "pool short: payout capped (haircut)" : "")}`);
+  h += `</div>`;
+
+  // withdraw
+  const wd = inputs.wd === "" ? C : parseSol(inputs.wd);
+  const req = me ? bpsOf(me.q, m ? m.im : 0n) : 0n;
+  h += `<div class="blk ${me && C > 0n ? "" : "dim"}">`;
+  h += line(`<span class="kw">example</span> : withdraw market pos prm <input class="num" id="in-wd" value="${esc(inputs.wd)}" placeholder="${sol(C)}"> SOL <button class="run" id="go-wd">run ▸</button>`);
+  h += line(`  <span class="kw">have</span> h_keep : amt + loss + im ≤ pos.C := ${tick(me && wd > 0n && wd + gl.loss + req <= C, `${sol(wd + gl.loss + req)} ≤ ${sol(C)}`)}`);
+  h += line(`  <span class="cm">-- withdraw_keeps_margin: what stays covers losses + initial margin</span>`);
+  h += `</div>`;
+  h += line(`<span class="txlog" id="txlog">${esc(state.last || "")}</span>`);
+  $("ed").innerHTML = h;
+  wireEditor();
+}
+
+function liqPrice(side, q, C, px, m) {
+  if (!m || !q || q <= 0n || px <= 0n) return "—";
+  // C + gain < loss + mm   with loss = q·|Δ|/entry
+  const mm = bpsOf(q, m.mm);
+  const room = C - mm; if (room <= 0n) return "immediately";
+  const d = room * px / q;
+  const o = state.oracles[state.mi];
+  return fmtPx(side === 1 ? px - d : px + d, o.expo) + " USD";
+}
+
+function wireEditor() {
+  document.querySelectorAll("[data-mkt]").forEach(e => e.onclick = () => { state.mi = Number(e.dataset.mkt); refresh(); });
+  document.querySelectorAll("[data-side]").forEach(e => e.onclick = () => { state.side = Number(e.dataset.side); renderEditor(); });
+  for (const [id, k] of [["in-dep", "dep"], ["in-q", "q"], ["in-wd", "wd"]]) {
+    const el = $(id); if (!el) continue;
+    el.oninput = () => { inputs[k] = el.value; clearTimeout(el._t); el._t = setTimeout(() => { const pos = el.selectionStart; renderEditor(); const n = $(id); n.focus(); n.setSelectionRange(pos, pos); }, 350); };
+  }
+  $("go-dep").onclick = () => act("deposit");
+  $("go-open").onclick = () => act("open");
+  $("go-close").onclick = () => act("close");
+  $("go-wd").onclick = () => act("withdraw");
+}
+
+/* ---------- infoview ---------- */
+function renderInfo() {
+  const i = state.mi, cm = CONFIG.markets[i], m = state.markets[i], o = state.oracles[i];
+  $("ivm").textContent = `${cm.name} · ${short(cm.address)}`;
+  $("ivt").textContent = new Date().toLocaleTimeString();
+  if (!m) { $("ctx").innerHTML = `<span class="n">market</span><span class="v">not found on this cluster</span>`; return; }
+  const H = [
+    ["oracle", o ? `${fmtPx(o.price, o.expo)} USD · Pyth · ${Math.max(0, Math.floor(Date.now() / 1000) - Number(o.publish))} s ago` : "—"],
+    ["V", `${sol(m.V)} SOL  <span class="cm">vault</span>`], ["Csum", `${sol(m.Csum)}  <span class="cm">collateral</span>`],
+    ["H", `${sol(m.H)}  <span class="cm">house pool</span>`], ["F", `${sol(m.F)}  <span class="cm">fees</span>`],
+    ["oiL oiS", `${sol(m.oiL, 2)} · ${sol(m.oiS, 2)}`],
+    ["prm", `im ${m.im} mm ${m.mm} fee ${m.fee} liq ${m.liq} cap ${m.cap} bps`],
+  ];
+  $("ctx").innerHTML = H.map(([n, v]) => `<span class="n">${n} :</span><span class="v">${v}</span>`).join("");
+  $("goals").innerHTML = goalsFor(i).map(([t, ok, d, thm]) =>
+    `<div class="goal"><span class="${ok ? "ok" : "no"}">${ok ? "✓" : "✗"}</span><span><span class="t">⊢</span> ${t}<br><small>${d}</small></span><small>${thm}</small></div>`).join("")
+    + `<div class="qed" style="margin-top:6px">${allGood() ? "<span class='grad'>∎</span> no goals — every market solvent" : "<span class='no'>goal failed — please report (BreakIt.lean)</span>"}</div>`;
+  const me = state.mine;
+  if (!state.wallet) $("mine").innerHTML = `<span class="n">—</span><span class="v">connect a wallet</span>`;
+  else if (!me) $("mine").innerHTML = `<span class="n">pos</span><span class="v">none yet — the first deposit creates it</span>`;
+  else {
+    const h = o ? health(me, m, o.price) : null;
+    $("mine").innerHTML = [
+      ["pos", `${short(me.key)}`], ["C", `${sol(me.C)} SOL`],
+      ["side", me.side === 0n ? "flat" : me.side === 1n ? "<span class='ok'>long</span>" : "<span class='no'>short</span>"],
+      ["q", `${sol(me.q, 3)} SOL notional`], ["entry", me.entry ? fmtPx(me.entry, o.expo) : "—"],
+      ["equity", h ? `${sol(h.equity)} SOL · maint. ${sol(h.mm)} ${h.liquidatable ? "<span class='no'>LIQUIDATABLE</span>" : ""}` : "—"],
+    ].map(([n, v]) => `<span class="n">${n} :</span><span class="v">${v}</span>`).join("");
+  }
+}
+
+/* ---------- positions page ---------- */
+function renderPositions() {
+  const rows = [];
+  for (const p of state.positions) {
+    const i = CONFIG.markets.findIndex(x => x.address === p.market); if (i < 0) continue;
+    const m = state.markets[i], o = state.oracles[i]; if (!m || !o) continue;
+    const h = health(p, m, o.price);
+    const ratio = p.side === 0n ? 1 : Math.max(0, Math.min(1, Number(h.equity) / Math.max(1, Number(h.mm) * 3)));
+    rows.push(`<tr><td>${CONFIG.markets[i].name}</td><td>${short(p.owner)}</td><td>${p.side === 0n ? "flat" : p.side === 1n ? "<span class='ok'>long</span>" : "<span class='no'>short</span>"}</td>
+      <td>${sol(p.q, 3)}</td><td>${p.entry ? fmtPx(p.entry, o.expo) : "—"}</td><td>${sol(p.C)}</td>
+      <td>${p.side === 0n ? "—" : `<div class="bar ${h.liquidatable ? "dead" : ratio < .5 ? "low" : ""}"><i style="width:${(ratio * 100).toFixed(0)}%"></i></div>${sol(h.equity)} / ${sol(h.mm)}`}</td>
+      <td>${h.liquidatable ? `<button class="run" data-liq="${p.key}" data-mi="${i}">liquidate</button>` : ""}</td></tr>`);
+  }
+  $("allpos").innerHTML = rows.join("") || `<tr><td colspan="8">no positions yet</td></tr>`;
+  document.querySelectorAll("[data-liq]").forEach(b => b.onclick = () => act("liquidate", b.dataset.liq, Number(b.dataset.mi)));
+}
+
+function render() {
+  const good = state.markets.length && allGood();
+  const st = $("st");
+  if (state.err) { st.className = "status bad"; st.textContent = "rpc error"; st.title = state.err; }
+  else if (!state.markets.length) { st.className = "status wait"; st.textContent = "reading chain…"; }
+  else { st.className = "status " + (good ? "ok" : "bad"); st.textContent = good ? "all invariants hold" : "invariant failed"; }
+  $("wallet").textContent = state.wallet ? short(state.wallet) : "connect wallet";
+  if (!document.activeElement || !document.activeElement.classList.contains("num")) renderEditor();
+  renderInfo(); renderPositions();
+}
+
+/* ---------- wallet + transactions ---------- */
+function getProvider() { return window.phantom?.solana || window.solflare || window.backpack || window.solana || null; }
+async function connectWallet() {
+  const p = getProvider();
+  if (!p) { toast("No Solana wallet found. Install Phantom, switch it to Devnet, and reload."); return; }
+  const r = await p.connect();
+  state.provider = p; state.wallet = (r?.publicKey || p.publicKey).toString();
+  refresh();
+}
+$("wallet").onclick = connectWallet;
+
+function toast(html, ms = 6000) { const t = $("toast"); t.innerHTML = html; t.style.display = "block"; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = "none", ms); }
+
+async function sendIxs(ixs) {
+  const me = new w3.PublicKey(state.wallet);
+  const tx = new w3.Transaction().add(...ixs);
+  tx.feePayer = me;
+  tx.recentBlockhash = (await conn.getLatestBlockhash("confirmed")).blockhash;
+  const signed = await state.provider.signTransaction(tx);
+  const sig = await conn.sendRawTransaction(signed.serialize(), { skipPreflight: false });
+  await conn.confirmTransaction(sig, "confirmed");
+  return sig;
+}
+
+async function act(kind, posKey, mi) {
+  if (!state.wallet) { await connectWallet(); if (!state.wallet) return; }
+  const idx = mi ?? state.mi;
+  const cm = CONFIG.markets[idx];
+  const market = new w3.PublicKey(cm.address), oracle = new w3.PublicKey(cm.oracle), me = new w3.PublicKey(state.wallet);
+  const pos = await K.posAddress(me, market);
+  const ixs = [];
+  try {
+    if (kind === "deposit") {
+      if (!state.mine) {
+        const rent = await conn.getMinimumBalanceForRentExemption(PSIZE);
+        ixs.push(K.createWithSeed(me, K.posSeed(market), pos, rent, PSIZE), K.initPos(pos, me, market));
+      }
+      ixs.push(K.deposit(pos, me, market, parseSol(inputs.dep)));
+    } else if (kind === "open") ixs.push(K.open(pos, me, market, oracle, state.side, parseSol(inputs.q)));
+    else if (kind === "close") ixs.push(K.close(pos, me, market, oracle));
+    else if (kind === "withdraw") ixs.push(K.withdraw(pos, me, market, oracle, inputs.wd === "" ? state.mine.C : parseSol(inputs.wd)));
+    else if (kind === "liquidate") ixs.push(K.liquidate(new w3.PublicKey(posKey), me, market, oracle));
+    toast(`${kind}: waiting for wallet…`);
+    const sig = await sendIxs(ixs);
+    state.last = `-- ${kind} ✓ ${sig.slice(0, 16)}…`;
+    toast(`${kind} confirmed · <a target="_blank" href="https://explorer.solana.com/tx/${sig}?cluster=devnet">view tx</a>`);
+    if (kind === "withdraw") inputs.wd = "";
+  } catch (e) {
+    const msg = (e?.logs || []).find(l => l.includes("failed")) || e.message || String(e);
+    state.last = `-- ${kind} rejected: ${msg.slice(0, 140)}`;
+    toast(`${kind} rejected by the kernel / runtime:<br>${esc(msg.slice(0, 220))}`, 9000);
+  }
+  refresh();
+}
+
+/* ---------- static pages ---------- */
+function renderTheorems() {
+  $("thmcount").textContent = `${THEOREMS.length} theorems, all checked by Lean's kernel.`;
+  const main = ["reachable_safe", "reachable_position_backed", "step_good"];
+  const rank = (t) => { const i = main.indexOf(t.name); return i < 0 ? 99 : i; };
+  const order = [...THEOREMS].sort((a, b) => rank(a) - rank(b));
+  $("thms").innerHTML = order.map(t => `<div class="thm ${main.includes(t.name) ? "main" : ""}"><div class="nm">theorem ${esc(t.name)}</div>${t.doc ? `<div class="doc">${esc(t.doc.replace(/\*\*/g, "").replace(/ \* /g, " · "))}</div>` : ""}<pre>${esc(t.stmt)}</pre></div>`).join("");
+  $("targets").innerHTML = `program ${CONFIG.programId}<br>` + CONFIG.markets.map(m => `${m.name}: ${m.address}`).join("<br>");
+  $("bounty").textContent = CONFIG.bounty || "announced on X";
+  $("nums").innerHTML = (CONFIG.numbers || []).map(esc).join("<br>");
+}
+
+/* ---------- tabs ---------- */
+function tab() {
+  const id = (location.hash || "#trade").slice(1);
+  document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+  document.querySelectorAll("main>section").forEach(s => s.classList.toggle("on", s.id === id));
+}
+window.addEventListener("hashchange", tab);
+tab(); renderTheorems(); refresh();
+setInterval(refresh, 4000);
+const pv = getProvider(); if (pv?.isConnected && pv.publicKey) { state.provider = pv; state.wallet = pv.publicKey.toString(); }
+</script>
+</body>
+</html>

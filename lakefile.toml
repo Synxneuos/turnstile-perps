@@ -1,0 +1,11 @@
+name = "turnstile"
+defaultTargets = ["Kernel"]
+
+# Anatoly Yakovenko's Lean 4 → Solana sBPF compiler, pinned.
+[[require]]
+name = "lean-svm"
+git = "https://github.com/aeyakovenko/lean-svm"
+rev = "a49cc65f84682eca6c5ddaefc5c22a5a19a55b48"
+
+[[lean_lib]]
+name = "Kernel"

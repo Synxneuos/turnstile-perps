@@ -1,0 +1,8 @@
+# secrets — never commit
+keys/
+.env
+# build output
+.lake/
+lake-manifest.json
+litesvm-test/target/
+client/node_modules/

@@ -1,0 +1,14 @@
+{
+  "name": "turnstile-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup-devnet.mjs",
+    "smoke": "node scripts/smoke-devnet.mjs",
+    "keeper": "node scripts/keeper.mjs"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.0"
+  }
+}
